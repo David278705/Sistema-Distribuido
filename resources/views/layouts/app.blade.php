@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="bg-gray-100">
-    @auth
+    @if(session()->has('auth_token'))
     <nav class="bg-white shadow-lg sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
@@ -26,7 +26,7 @@
                     </div>
                 </div>
                 <div class="flex items-center space-x-2 sm:space-x-4">
-                    <span class="text-gray-700 text-xs sm:text-sm hidden md:inline">{{ auth()->user()->name }}</span>
+                    <span class="text-gray-700 text-xs sm:text-sm hidden md:inline">{{ session('user')['name'] ?? 'Usuario' }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white font-semibold py-2 px-3 sm:px-4 rounded-lg text-xs sm:text-sm transition transform hover:scale-105">
@@ -38,7 +38,7 @@
             </div>
         </div>
     </nav>
-    @endauth
+    @endif
 
     <main class="">
         @yield('content')

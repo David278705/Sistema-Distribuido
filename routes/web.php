@@ -7,7 +7,7 @@ use App\Http\Controllers\ProductController;
 
 // Ruta principal - redirige al login o dashboard
 Route::get('/', function () {
-    if (auth()->check()) {
+    if (session()->has('auth_token')) {
         return redirect('/dashboard');
     }
     return redirect('/login');
@@ -21,8 +21,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
 });
 
-// Rutas protegidas
-Route::middleware('auth')->group(function () {
+// Rutas protegidas con JWT
+Route::middleware(\App\Http\Middleware\VerifyJWT::class)->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     
     // Dashboard

@@ -17,15 +17,42 @@ services:
       XDEBUG_MODE: "${SAIL_XDEBUG_MODE:-off}"
       XDEBUG_CONFIG: "${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}"
       IGNITION_LOCAL_SITES_PATH: "${PWD}"
+      AUTH_SERVICE_URL: "http://auth-service:3000"
     volumes:
       - ".:/var/www/html"
     networks:
       - sail
     depends_on:
+      - auth-service
       - mongodb_auth
       - mongodb_tasks1
       - mongodb_tasks2
       - redis
+
+  auth-service:
+    build:
+      context: "./auth-service"
+      dockerfile: Dockerfile
+    image: "auth-service:latest"
+    ports:
+      - "${AUTH_SERVICE_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      MONGODB_URI: "mongodb://sail:password@mongodb_auth:27017/auth_db?authSource=admin"
+      JWT_SECRET: "${JWT_SECRET:-your-super-secret-jwt-key-change-in-production}"
+      JWT_EXPIRES_IN: "24h"
+      NODE_ENV: "development"
+    volumes:
+      - "./auth-service:/app"
+      - "/app/node_modules"
+    networks:
+      - sail
+    depends_on:
+      - mongodb_auth
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/health"]
+      retries: 3
+      timeout: 5s
 
   mongodb_auth:
     image: "mongo:7.0"

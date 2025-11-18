@@ -38,7 +38,11 @@ class ProductController extends Controller
         $product = new Product();
         $product->setConnectionByCategory($validated['category']);
         $product->fill($validated);
-        $product->created_by = auth()->id();
+        
+        // Obtener ID de usuario de la sesión
+        $user = session('user');
+        $product->created_by = $user['_id'] ?? null;
+        
         $product->save();
 
         return redirect()->route('products.index')->with('success', 'Producto creado exitosamente en ' . $product->getConnectionName());

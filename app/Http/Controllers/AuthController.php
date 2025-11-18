@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Services\AuthService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
+    protected $authService;
+
+    public function __construct(AuthService $authService)
+    {
+        $this->authService = $authService;
+    }
+
     public function showLogin()
     {
         return view('auth.login');
@@ -21,17 +27,23 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        // Buscar usuario en MongoDB
-        $user = User::where('email', $credentials['email'])->first();
+        // Llamar al servicio de autenticación externo
+        $result = $this->authService->login(
+            $credentials['email'],
+            $credentials['password']
+        );
 
-        if ($user && Hash::check($credentials['password'], $user->password)) {
-            Auth::login($user);
+        if ($result['success']) {
+            // Guardar token JWT y datos de usuario en la sesión
+            $request->session()->put('auth_token', $result['data']['token']);
+            $request->session()->put('user', $result['data']['user']);
             $request->session()->regenerate();
+
             return redirect()->intended('/dashboard');
         }
 
         return back()->withErrors([
-            'email' => 'Las credenciales no coinciden con nuestros registros.',
+            'email' => $result['message'] ?? 'Las credenciales no coinciden con nuestros registros.',
         ])->onlyInput('email');
     }
 
@@ -44,26 +56,37 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'username' => 'required|string|max:255|unique:mongodb_auth.users',
-            'email' => 'required|string|email|max:255|unique:mongodb_auth.users',
+            'username' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255',
             'password' => 'required|string|min:8|confirmed',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'username' => $validated['username'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-        ]);
+        // Llamar al servicio de autenticación externo
+        $result = $this->authService->register(
+            $validated['name'],
+            $validated['username'],
+            $validated['email'],
+            $validated['password']
+        );
 
-        Auth::login($user);
+        if ($result['success']) {
+            // Guardar token JWT y datos de usuario en la sesión
+            $request->session()->put('auth_token', $result['data']['token']);
+            $request->session()->put('user', $result['data']['user']);
+            $request->session()->regenerate();
 
-        return redirect('/dashboard');
+            return redirect('/dashboard');
+        }
+
+        return back()->withErrors([
+            'email' => $result['message'] ?? 'Error al registrar usuario. Intente nuevamente.',
+        ])->withInput();
     }
 
     public function logout(Request $request)
     {
-        Auth::logout();
+        $request->session()->forget('auth_token');
+        $request->session()->forget('user');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
         
