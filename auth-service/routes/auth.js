@@ -1,16 +1,16 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
 // Middleware para verificar JWT
 const verifyToken = (req, res, next) => {
-    const token = req.headers['authorization']?.split(' ')[1];
-    
+    const token = req.headers["authorization"]?.split(" ")[1];
+
     if (!token) {
-        return res.status(401).json({ 
-            success: false, 
-            message: 'Token no proporcionado' 
+        return res.status(401).json({
+            success: false,
+            message: "Token no proporcionado",
         });
     }
 
@@ -19,35 +19,35 @@ const verifyToken = (req, res, next) => {
         req.userId = decoded.userId;
         next();
     } catch (error) {
-        return res.status(401).json({ 
-            success: false, 
-            message: 'Token inválido o expirado' 
+        return res.status(401).json({
+            success: false,
+            message: "Token inválido o expirado",
         });
     }
 };
 
 // POST /api/auth/register - Registro de usuarios
-router.post('/register', async (req, res) => {
+router.post("/register", async (req, res) => {
     try {
         const { name, username, email, password } = req.body;
 
         // Validación básica
         if (!name || !username || !email || !password) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Todos los campos son requeridos' 
+            return res.status(400).json({
+                success: false,
+                message: "Todos los campos son requeridos",
             });
         }
 
         // Verificar si el usuario ya existe
-        const existingUser = await User.findOne({ 
-            $or: [{ email }, { username }] 
+        const existingUser = await User.findOne({
+            $or: [{ email }, { username }],
         });
 
         if (existingUser) {
-            return res.status(409).json({ 
-                success: false, 
-                message: 'El usuario o email ya existe' 
+            return res.status(409).json({
+                success: false,
+                message: "El usuario o email ya existe",
             });
         }
 
@@ -56,7 +56,7 @@ router.post('/register', async (req, res) => {
             name,
             username,
             email,
-            password
+            password,
         });
 
         await user.save();
@@ -70,33 +70,32 @@ router.post('/register', async (req, res) => {
 
         res.status(201).json({
             success: true,
-            message: 'Usuario registrado exitosamente',
+            message: "Usuario registrado exitosamente",
             data: {
                 token,
-                user: user.toJSON()
-            }
+                user: user.toJSON(),
+            },
         });
-
     } catch (error) {
-        console.error('Error en registro:', error);
-        res.status(500).json({ 
-            success: false, 
-            message: 'Error al registrar usuario',
-            error: error.message 
+        console.error("Error en registro:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error al registrar usuario",
+            error: error.message,
         });
     }
 });
 
 // POST /api/auth/login - Inicio de sesión
-router.post('/login', async (req, res) => {
+router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
 
         // Validación básica
         if (!email || !password) {
-            return res.status(400).json({ 
-                success: false, 
-                message: 'Email y contraseña son requeridos' 
+            return res.status(400).json({
+                success: false,
+                message: "Email y contraseña son requeridos",
             });
         }
 
@@ -104,9 +103,9 @@ router.post('/login', async (req, res) => {
         const user = await User.findOne({ email: email.toLowerCase() });
 
         if (!user) {
-            return res.status(401).json({ 
-                success: false, 
-                message: 'Credenciales inválidas' 
+            return res.status(401).json({
+                success: false,
+                message: "Credenciales inválidas",
             });
         }
 
@@ -114,9 +113,9 @@ router.post('/login', async (req, res) => {
         const isPasswordValid = await user.comparePassword(password);
 
         if (!isPasswordValid) {
-            return res.status(401).json({ 
-                success: false, 
-                message: 'Credenciales inválidas' 
+            return res.status(401).json({
+                success: false,
+                message: "Credenciales inválidas",
             });
         }
 
@@ -129,77 +128,74 @@ router.post('/login', async (req, res) => {
 
         res.json({
             success: true,
-            message: 'Login exitoso',
+            message: "Login exitoso",
             data: {
                 token,
-                user: user.toJSON()
-            }
+                user: user.toJSON(),
+            },
         });
-
     } catch (error) {
-        console.error('Error en login:', error);
-        res.status(500).json({ 
-            success: false, 
-            message: 'Error al iniciar sesión',
-            error: error.message 
+        console.error("Error en login:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error al iniciar sesión",
+            error: error.message,
         });
     }
 });
 
 // POST /api/auth/verify - Verificar token
-router.post('/verify', verifyToken, async (req, res) => {
+router.post("/verify", verifyToken, async (req, res) => {
     try {
-        const user = await User.findById(req.userId).select('-password');
-        
+        const user = await User.findById(req.userId).select("-password");
+
         if (!user) {
-            return res.status(404).json({ 
-                success: false, 
-                message: 'Usuario no encontrado' 
+            return res.status(404).json({
+                success: false,
+                message: "Usuario no encontrado",
             });
         }
 
         res.json({
             success: true,
             data: {
-                user: user.toJSON()
-            }
+                user: user.toJSON(),
+            },
         });
-
     } catch (error) {
-        console.error('Error en verificación:', error);
-        res.status(500).json({ 
-            success: false, 
-            message: 'Error al verificar token',
-            error: error.message 
+        console.error("Error en verificación:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error al verificar token",
+            error: error.message,
         });
     }
 });
 
 // GET /api/auth/user/:id - Obtener usuario por ID (para el servidor web)
-router.get('/user/:id', verifyToken, async (req, res) => {
+router.get("/user/:id", verifyToken, async (req, res) => {
     try {
-        const user = await User.findById(req.params.id).select('-password');
-        
+        const user = await User.findById(req.params.id).select("-password");
+
         if (!user) {
-            return res.status(404).json({ 
-                success: false, 
-                message: 'Usuario no encontrado' 
+            return res.status(404).json({
+                success: false,
+                message: "Usuario no encontrado",
             });
         }
 
         res.json({
             success: true,
             data: {
-                user: user.toJSON()
-            }
+                user: user.toJSON(),
+            },
         });
-
     } catch (error) {
-        console.error('Error al obtener usuario:', error);
-        res.status(500).json({ 
-            success: false, 
-            message: 'Error al obtener usuario',
-            error: error.message 
+        console.error("Error al obtener usuario:", error);
+        res.status(500).json({
+            success: false,
+            message: "Error al obtener usuario",
+            error: error.message,
         });
     }
 });
